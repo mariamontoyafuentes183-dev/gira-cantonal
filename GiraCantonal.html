@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Gira Cantonal · Costa Rica</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gira Cantonal">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --verde:#27ae60; --verde-claro:#d5f5e3; --azul:#2980b9; --celeste:#7ec8e3;
+  --dorado:#f39c12; --rojo:#e74c3c; --morado:#8e44ad;
+  --fondo:#f5f0eb; --texto:#2c3e50; --bg:#ffffff;
+  --bg2:#f5f0eb; --borde:#e0e0e0; --sombra:rgba(0,0,0,0.12);
+  --texto-muted:#888; --chip-bg:#f5f0eb;
+}
+body.dark {
+  --fondo:#1a1a2e; --texto:#e0e0e0; --bg:#16213e; --bg2:#0f3460;
+  --borde:#2a2a4a; --sombra:rgba(0,0,0,0.4); --texto-muted:#aaa;
+  --chip-bg:#0f3460; --verde-claro:#1a4a2e;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--fondo);font-family:'Lato',sans-serif;color:var(--texto);display:flex;flex-direction:column;height:100dvh;overflow:hidden;transition:background 0.3s,color 0.3s;}
+
+/* HEADER */
+header{background:var(--bg);padding:8px 14px;box-shadow:0 2px 8px var(--sombra);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;z-index:100;transition:background 0.3s;}
+.header-title h1{font-family:'Playfair Display',serif;font-size:1rem;color:var(--texto);}
+.header-title p{font-size:0.68rem;color:var(--texto-muted);margin-top:1px;display:none;}
+.header-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.header-chips{display:flex;gap:5px;}
+.stat-chip{background:var(--chip-bg);border-radius:30px;padding:4px 10px;font-size:0.7rem;font-weight:700;display:flex;align-items:center;gap:5px;white-space:nowrap;color:var(--texto);transition:background 0.3s;}
+.stat-chip .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.btn-icon{background:var(--chip-bg);border:none;border-radius:20px;padding:5px 10px;font-size:0.85rem;cursor:pointer;color:var(--texto);transition:background 0.2s;flex-shrink:0;}
+.btn-icon:hover{background:var(--bg2);}
+
+/* PROGRESO */
+.progress-wrap{background:var(--bg);padding:6px 14px;box-shadow:0 1px 4px var(--sombra);flex-shrink:0;transition:background 0.3s;}
+.progress-label{display:flex;justify-content:space-between;font-size:0.72rem;margin-bottom:4px;font-weight:700;color:var(--texto-muted);cursor:pointer;user-select:none;}
+.progress-track{background:var(--borde);height:8px;border-radius:6px;overflow:hidden;}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--verde),var(--dorado));border-radius:6px;transition:width 1.4s cubic-bezier(.4,0,.2,1);}
+
+/* FILTROS */
+.filtros-toggle{display:none;background:var(--bg);border:none;border-top:1px solid var(--borde);padding:8px 14px;font-size:0.78rem;font-weight:700;color:var(--texto);font-family:'Lato',sans-serif;cursor:pointer;text-align:left;width:100%;flex-shrink:0;transition:background 0.3s;}
+.filtros-wrap{background:var(--bg);padding:8px 14px;box-shadow:0 2px 6px var(--sombra);display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;z-index:50;transition:background 0.3s;}
+.filtros-label{font-size:0.72rem;font-weight:700;color:var(--texto-muted);}
+.filtro-btn{border:2px solid var(--borde);background:var(--bg);border-radius:20px;padding:4px 11px;font-size:0.72rem;font-weight:700;cursor:pointer;color:var(--texto-muted);transition:all 0.2s;font-family:'Lato',sans-serif;}
+.filtro-btn:hover{border-color:var(--verde);color:var(--verde);}
+.filtro-btn.active{background:var(--verde);border-color:var(--verde);color:white;}
+.filtro-btn.active-celeste{background:var(--celeste);border-color:var(--celeste);color:white;}
+.filtro-btn.active-azul{background:var(--azul);border-color:var(--azul);color:white;}
+.sep{width:1px;height:20px;background:var(--borde);}
+.filtros-provincia-wrap{display:flex;gap:5px;flex-wrap:wrap;}
+.prov-badge{border:1.5px solid var(--borde);background:var(--bg);border-radius:16px;padding:3px 9px;font-size:0.68rem;font-weight:700;cursor:pointer;color:var(--texto-muted);transition:all 0.2s;font-family:'Lato',sans-serif;}
+.prov-badge:hover{border-color:var(--azul);color:var(--azul);}
+.prov-badge.active{background:var(--azul);border-color:var(--azul);color:white;}
+.prov-count{display:inline-block;background:rgba(255,255,255,0.25);border-radius:10px;padding:0 4px;margin-left:3px;font-size:0.62rem;}
+
+/* MAPA */
+.mapa-area{flex-grow:1;position:relative;min-height:0;}
+#map{width:100%;height:100%;}
+body.dark #map{filter:invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);}
+body.dark .leaflet-popup-content-wrapper img,body.dark .popup-img,body.dark .galeria img{filter:invert(1) hue-rotate(180deg) brightness(1.18) contrast(1.1);}
+body.dark .leaflet-control-zoom a{background:var(--bg);color:var(--texto);border-color:var(--borde);}
+
+/* FABs */
+.fab-group{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:8px;}
+.fab{background:var(--bg);border:none;border-radius:10px;box-shadow:0 2px 10px var(--sombra);padding:9px 13px;font-size:0.76rem;font-weight:700;cursor:pointer;color:var(--texto);font-family:'Lato',sans-serif;display:flex;align-items:center;gap:6px;transition:background 0.2s;white-space:nowrap;}
+.fab:hover{background:var(--bg2);}
+.fab.fab-admin{background:var(--verde);color:white;}
+.fab.fab-admin:hover{background:#229954;}
+
+/* PANELES FLOTANTES */
+.panel-flotante{position:absolute;top:10px;right:10px;z-index:1001;background:var(--bg);border-radius:14px;box-shadow:0 4px 24px var(--sombra);padding:14px;display:none;max-height:calc(100% - 20px);overflow-y:auto;transition:background 0.3s;}
+.panel-flotante.open{display:block;}
+.panel-flotante h3{font-family:'Playfair Display',serif;font-size:0.9rem;margin-bottom:10px;color:var(--texto);}
+.panel-cerrar{float:right;background:none;border:none;font-size:1.1rem;cursor:pointer;color:var(--texto-muted);line-height:1;margin-left:8px;}
+#panel-stats{width:min(300px,calc(100vw - 20px));}
+.stats-origen{display:flex;gap:6px;margin-bottom:12px;}
+.origen-btn{flex:1;border:2px solid var(--borde);background:var(--bg);border-radius:8px;padding:5px 0;font-size:0.7rem;font-weight:700;cursor:pointer;color:var(--texto-muted);font-family:'Lato',sans-serif;transition:all 0.2s;text-align:center;}
+.origen-btn.active{background:#7c3aed;border-color:#7c3aed;color:white;}
+.stat-card{background:var(--bg2);border-radius:10px;padding:9px 11px;margin-bottom:7px;display:flex;align-items:flex-start;gap:9px;transition:background 0.3s;}
+.stat-icon{font-size:1.2rem;line-height:1;margin-top:1px;}
+.stat-body{flex:1;}
+.stat-label{font-size:0.65rem;font-weight:700;color:var(--texto-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px;}
+.stat-value{font-size:0.85rem;font-weight:700;color:var(--texto);line-height:1.2;}
+.stat-sub{font-size:0.7rem;color:var(--texto-muted);margin-top:2px;font-style:italic;}
+.stat-highlight{color:#7c3aed;}
+.stats-sep{font-size:0.65rem;font-weight:700;color:var(--texto-muted);text-transform:uppercase;letter-spacing:0.08em;margin:10px 0 7px;opacity:0.6;}
+
+/* POPUP */
+.leaflet-popup-content-wrapper{border-radius:12px!important;box-shadow:0 8px 24px var(--sombra)!important;font-family:'Lato',sans-serif;background:var(--bg)!important;color:var(--texto)!important;}
+.leaflet-popup-tip{background:var(--bg)!important;}
+.popup-inner{min-width:200px;}
+.popup-inner h3{font-family:'Playfair Display',serif;font-size:0.95rem;margin-bottom:4px;color:var(--texto);}
+.popup-fecha{font-size:0.73rem;color:var(--texto-muted);margin-bottom:4px;}
+.popup-parroquias{font-size:0.73rem;color:var(--texto-muted);margin-bottom:7px;font-style:italic;}
+.popup-img{width:100%;max-width:240px;border-radius:8px;display:block;margin-top:6px;}
+.galeria{position:relative;margin-top:7px;}
+.galeria img{width:100%;max-width:240px;border-radius:8px;display:block;}
+.galeria-templo{font-size:0.7rem;color:var(--texto-muted);font-style:italic;margin-top:4px;text-align:center;}
+.galeria-nav{display:flex;justify-content:space-between;align-items:center;margin-top:6px;}
+.galeria-btn{background:var(--verde);color:white;border:none;border-radius:6px;padding:4px 12px;font-size:1rem;cursor:pointer;}
+.galeria-counter{font-size:0.73rem;color:var(--texto-muted);}
+.badge-proximo{display:inline-block;background:#7ec8e3;color:white;font-size:0.62rem;font-weight:700;padding:2px 8px;border-radius:20px;margin-bottom:7px;text-transform:uppercase;}
+.badge-visitado{display:inline-block;background:var(--verde);color:white;font-size:0.62rem;font-weight:700;padding:2px 8px;border-radius:20px;margin-bottom:7px;text-transform:uppercase;}
+.badge-sin-foto{display:inline-block;background:#e74c3c;color:white;font-size:0.62rem;font-weight:700;padding:2px 8px;border-radius:20px;margin-bottom:7px;text-transform:uppercase;}
+.badge-muy-proximo{display:inline-block;background:var(--dorado);color:white;font-size:0.62rem;font-weight:700;padding:2px 8px;border-radius:20px;margin-bottom:7px;text-transform:uppercase;}
+.popup-edit-btn{display:block;width:100%;margin-top:8px;padding:6px 0;background:var(--verde);color:white;border:none;border-radius:8px;font-size:0.78rem;font-weight:700;cursor:pointer;font-family:'Lato',sans-serif;}
+.popup-edit-btn:hover{background:#229954;}
+
+/* ═══════════════════════════
+   MODAL ADMIN
+═══════════════════════════ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9000;display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+@media(min-width:600px){.modal-overlay{align-items:center;}}
+.modal{background:var(--bg);border-radius:18px 18px 0 0;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;padding:20px 18px 32px;transition:background 0.3s;}
+@media(min-width:600px){.modal{border-radius:18px;max-height:88dvh;}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.modal-title{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--texto);}
+.modal-cerrar{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--texto-muted);}
+.form-group{margin-bottom:14px;}
+.form-label{display:block;font-size:0.75rem;font-weight:700;color:var(--texto-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px;}
+.form-input,.form-select,.form-textarea{width:100%;background:var(--bg2);border:1.5px solid var(--borde);border-radius:10px;padding:9px 12px;font-size:0.85rem;color:var(--texto);font-family:'Lato',sans-serif;transition:border-color 0.2s;outline:none;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--verde);}
+.form-textarea{resize:vertical;min-height:70px;}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+.estado-btns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.estado-btn{border:2px solid var(--borde);background:var(--bg);border-radius:10px;padding:10px 8px;font-size:0.78rem;font-weight:700;cursor:pointer;color:var(--texto-muted);transition:all 0.2s;font-family:'Lato',sans-serif;text-align:center;}
+.estado-btn .dot-estado{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;}
+.estado-btn.sel{color:white;border-color:transparent;}
+.estado-btn.sel.e-visitado{background:var(--verde);}
+.estado-btn.sel.e-sin-foto{background:var(--rojo);}
+.estado-btn.sel.e-muy-proximo{background:var(--dorado);}
+.estado-btn.sel.e-proximo{background:var(--celeste);}
+.estado-btn.sel.e-pendiente{background:#aaa;}
+
+/* Fotos en modal */
+.fotos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
+.foto-thumb{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--bg2);}
+.foto-thumb img{width:100%;height:100%;object-fit:cover;}
+.foto-thumb .foto-del{position:absolute;top:3px;right:3px;background:rgba(231,76,60,0.9);color:white;border:none;border-radius:50%;width:22px;height:22px;font-size:0.75rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.add-foto-btn{aspect-ratio:1;border:2px dashed var(--borde);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--texto-muted);font-size:0.7rem;gap:4px;transition:border-color 0.2s;background:none;}
+.add-foto-btn:hover{border-color:var(--verde);color:var(--verde);}
+.add-foto-btn span:first-child{font-size:1.5rem;}
+
+/* Parroquias */
+.parroquias-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+.parroquia-item{display:flex;gap:8px;align-items:center;}
+.parroquia-item .form-input{flex:1;}
+.parroquia-del{background:none;border:1.5px solid var(--borde);border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--rojo);font-size:0.85rem;}
+.add-parroquia-btn{display:flex;align-items:center;gap:6px;background:none;border:1.5px dashed var(--borde);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--texto-muted);font-size:0.78rem;font-family:'Lato',sans-serif;transition:all 0.2s;margin-top:6px;}
+.add-parroquia-btn:hover{border-color:var(--verde);color:var(--verde);}
+
+/* Botones del modal */
+.modal-actions{display:flex;gap:8px;margin-top:20px;}
+.btn-guardar{flex:1;background:var(--verde);color:white;border:none;border-radius:12px;padding:12px;font-size:0.9rem;font-weight:700;cursor:pointer;font-family:'Lato',sans-serif;transition:background 0.2s;}
+.btn-guardar:hover{background:#229954;}
+.btn-eliminar{background:none;border:2px solid var(--rojo);color:var(--rojo);border-radius:12px;padding:12px 16px;font-size:0.85rem;font-weight:700;cursor:pointer;font-family:'Lato',sans-serif;transition:all 0.2s;}
+.btn-eliminar:hover{background:var(--rojo);color:white;}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:#2c3e50;color:white;border-radius:30px;padding:10px 22px;font-size:0.82rem;font-weight:700;z-index:9999;opacity:0;transition:all 0.35s;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* TOOLTIP RUTA */
+.ruta-tooltip{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.78);color:white;border-radius:20px;padding:6px 18px;font-size:0.78rem;font-weight:700;z-index:2000;pointer-events:none;opacity:0;transition:opacity 0.3s;white-space:nowrap;}
+.ruta-tooltip.visible{opacity:1;}
+
+/* MÓVIL */
+@media(max-width:600px){
+  header{padding:7px 12px;}
+  .header-title h1{font-size:0.88rem;}
+  .stat-chip span:last-child{display:none;}
+  .stat-chip{padding:4px 6px;}
+  .filtros-toggle{display:block;}
+  .filtros-wrap{display:none;}
+  .filtros-wrap.abierto{display:flex;}
+  .panel-flotante{top:auto;bottom:0;right:0;left:0;border-radius:18px 18px 0 0;max-height:72vh;width:100%;}
+  .fab{padding:11px 13px;}
+  .fab .fab-label{display:none;}
+}
+/* DESKTOP */
+@media(min-width:601px){
+  body{padding:14px;gap:10px;}
+  header{border-radius:14px;padding:12px 18px;}
+  .header-title p{display:block;}
+  .progress-wrap{border-radius:14px;padding:10px 18px;}
+  .filtros-wrap{border-radius:14px;}
+  #map{border-radius:14px;border:1px solid var(--borde);box-shadow:0 4px 16px var(--sombra);}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <h1>⛪ Gira Cantonal · Costa Rica</h1>
+    <p>Mapa personal de visitas a templos y parroquias</p>
+  </div>
+  <div class="header-right">
+    <div class="header-chips">
+      <div class="stat-chip"><span class="dot" style="background:var(--verde)"></span><span id="stat-visitados">—</span></div>
+      <div class="stat-chip"><span class="dot" style="background:var(--celeste)"></span><span id="stat-proximos">—</span></div>
+      <div class="stat-chip"><span class="dot" style="background:var(--azul)"></span><span id="stat-pendientes">—</span></div>
+    </div>
+    <button class="btn-icon" id="btn-dark" onclick="toggleDark()" title="Modo oscuro">🌙</button>
+  </div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-label" onclick="toggleProgreso()">
+    <span>Progreso de cantones visitados</span>
+    <span style="display:flex;align-items:center;gap:8px;">
+      <span id="pct-text">Cargando…</span>
+      <span id="progress-chevron" style="font-size:0.7rem;color:var(--texto-muted);transition:transform 0.25s;">▲</span>
+    </span>
+  </div>
+  <div id="progress-bar-wrap" style="overflow:hidden;transition:max-height 0.3s,opacity 0.3s;max-height:12px;opacity:1;">
+    <div class="progress-track"><div class="progress-fill" id="bar-fill"></div></div>
+  </div>
+</div>
+
+<button class="filtros-toggle" id="btn-toggle-filtros" onclick="toggleFiltros()">Filtros y provincias</button>
+
+<div class="filtros-wrap" id="filtros-wrap">
+  <span class="filtros-label">VER:</span>
+  <button class="filtro-btn active" id="btn-todos"      onclick="setFiltro('todos')">Todos</button>
+  <button class="filtro-btn"        id="btn-visitados"  onclick="setFiltro('visitados')">Visitados</button>
+  <button class="filtro-btn"        id="btn-proximos"   onclick="setFiltro('proximos')">Próximos</button>
+  <button class="filtro-btn"        id="btn-pendientes" onclick="setFiltro('pendientes')">Sin planificar</button>
+  <div class="sep"></div>
+  <span class="filtros-label">PROVINCIA:</span>
+  <div class="filtros-provincia-wrap" id="prov-btns"></div>
+</div>
+
+<div class="mapa-area">
+  <div id="map"></div>
+  <div class="fab-group">
+    <button class="fab fab-admin" onclick="abrirAdminLista()">✏️ <span class="fab-label">Gestionar</span></button>
+    <button class="fab" onclick="togglePanel('panel-stats')">📊 <span class="fab-label">Estadísticas</span></button>
+  </div>
+
+  <div class="panel-flotante" id="panel-stats">
+    <button class="panel-cerrar" onclick="cerrarPanel('panel-stats')">✕</button>
+    <h3>Estadísticas</h3>
+    <div class="stats-origen">
+      <button class="origen-btn active" id="origen-siquirres" onclick="setOrigen('siquirres')">Desde Siquirres</button>
+      <button class="origen-btn" id="origen-sanjose" onclick="setOrigen('sanjose')">Desde San José</button>
+    </div>
+    <div id="stats-contenido"></div>
+  </div>
+
+  <div class="ruta-tooltip" id="ruta-tooltip"></div>
+</div>
+
+<!-- MODAL EDITOR CANTÓN -->
+<div class="modal-overlay" id="modal-overlay" onclick="modalClickOutside(event)">
+  <div class="modal" id="modal-editor">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-titulo">Editar cantón</span>
+      <button class="modal-cerrar" onclick="cerrarModal()">✕</button>
+    </div>
+
+    <input type="hidden" id="ed-canton-key">
+
+    <div class="form-group">
+      <label class="form-label">Estado</label>
+      <div class="estado-btns">
+        <button type="button" class="estado-btn e-visitado" onclick="selEstado('visitado')" id="btn-e-visitado">
+          <span class="dot-estado" style="background:var(--verde)"></span>Visitado ✓
+        </button>
+        <button type="button" class="estado-btn e-sin-foto" onclick="selEstado('sin-foto')" id="btn-e-sin-foto">
+          <span class="dot-estado" style="background:var(--rojo)"></span>Visitado (sin foto)
+        </button>
+        <button type="button" class="estado-btn e-muy-proximo" onclick="selEstado('muy-proximo')" id="btn-e-muy-proximo">
+          <span class="dot-estado" style="background:var(--dorado)"></span>Muy próximo
+        </button>
+        <button type="button" class="estado-btn e-proximo" onclick="selEstado('proximo')" id="btn-e-proximo">
+          <span class="dot-estado" style="background:var(--celeste)"></span>Próximo planificado
+        </button>
+        <button type="button" class="estado-btn e-pendiente" onclick="selEstado('pendiente')" id="btn-e-pendiente" style="grid-column:1/-1;">
+          <span class="dot-estado" style="background:#aaa"></span>Sin planificar
+        </button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Fecha de visita</label>
+      <input type="date" class="form-input" id="ed-fecha">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Parroquias / Templos visitados</label>
+      <div class="parroquias-list" id="parroquias-list"></div>
+      <button type="button" class="add-parroquia-btn" onclick="agregarParroquia()">➕ Agregar parroquia</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Notas</label>
+      <textarea class="form-textarea" id="ed-notas" placeholder="Notas opcionales sobre la visita…"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Fotos (guardadas localmente)</label>
+      <div class="fotos-grid" id="fotos-grid"></div>
+      <input type="file" id="foto-file-input" accept="image/*" multiple style="display:none" onchange="onFotosSeleccionadas(event)">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-guardar" onclick="guardarCanton()">💾 Guardar</button>
+      <button class="btn-eliminar" id="btn-eliminar-canton" onclick="eliminarCanton()">🗑</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL LISTA CANTONES (admin) -->
+<div class="modal-overlay" id="modal-lista-overlay" onclick="listaClickOutside(event)">
+  <div class="modal" id="modal-lista" style="max-width:540px;">
+    <div class="modal-header">
+      <span class="modal-title">Gestionar cantones</span>
+      <button class="modal-cerrar" onclick="cerrarModalLista()">✕</button>
+    </div>
+    <input type="text" class="form-input" id="buscar-canton" placeholder="🔍 Buscar cantón…" oninput="filtrarListaCantones()" style="margin-bottom:12px;">
+    <div id="lista-cantones-contenido" style="max-height:60dvh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════
+// DATOS BASE (todos los cantones de Costa Rica y sus provincias)
+// ════════════════════════════════════════════════════════════
+const CANTON_PROVINCIA = {
+  "SAN JOSE":"San José","ESCAZU":"San José","DESAMPARADOS":"San José","PURISCAL":"San José","TARRAZU":"San José","ASERRI":"San José","MORA":"San José","GOICOECHEA":"San José","SANTA ANA":"San José","ALAJUELITA":"San José","VAZQUEZ DE CORONADO":"San José","ACOSTA":"San José","TIBAS":"San José","MORAVIA":"San José","MONTES DE OCA":"San José","TURRUBARES":"San José","DOTA":"San José","CURRIDABAT":"San José","PEREZ ZELEDON":"San José","LEON CORTES CASTRO":"San José",
+  "ALAJUELA":"Alajuela","SAN RAMON":"Alajuela","GRECIA":"Alajuela","SAN MATEO":"Alajuela","ATENAS":"Alajuela","NARANJO":"Alajuela","PALMARES":"Alajuela","POAS":"Alajuela","OROTINA":"Alajuela","SAN CARLOS":"Alajuela","ZARCERO":"Alajuela","SARCHI":"Alajuela","UPALA":"Alajuela","LOS CHILES":"Alajuela","GUATUSO":"Alajuela","RIO CUARTO":"Alajuela",
+  "CARTAGO":"Cartago","PARAISO":"Cartago","LA UNION":"Cartago","JIMENEZ":"Cartago","TURRIALBA":"Cartago","ALVARADO":"Cartago","OREAMUNO":"Cartago","EL GUARCO":"Cartago",
+  "HEREDIA":"Heredia","BARVA":"Heredia","SANTO DOMINGO":"Heredia","SANTA BARBARA":"Heredia","SAN RAFAEL":"Heredia","SAN ISIDRO":"Heredia","BELEN":"Heredia","FLORES":"Heredia","SAN PABLO":"Heredia","SARAPIQUI":"Heredia",
+  "LIBERIA":"Guanacaste","NICOYA":"Guanacaste","SANTA CRUZ":"Guanacaste","BAGACES":"Guanacaste","CARRILLO":"Guanacaste","CANAS":"Guanacaste","ABANGARES":"Guanacaste","TILARAN":"Guanacaste","NANDAYURE":"Guanacaste","LA CRUZ":"Guanacaste","HOJANCHA":"Guanacaste",
+  "PUNTARENAS":"Puntarenas","ESPARZA":"Puntarenas","BUENOS AIRES":"Puntarenas","MONTES DE ORO":"Puntarenas","OSA":"Puntarenas","QUEPOS":"Puntarenas","GOLFITO":"Puntarenas","COTO BRUS":"Puntarenas","PARRITA":"Puntarenas","CORREDORES":"Puntarenas","GARABITO":"Puntarenas",
+  "LIMON":"Limón","POCOCI":"Limón","SIQUIRRES":"Limón","TALAMANCA":"Limón","MATINA":"Limón","GUACIMO":"Limón","MONTEVERDE":"Puntarenas"
+};
+
+const NOMBRES_BONITOS = {
+  "ALAJUELITA":"Alajuelita","PARAISO":"Paraíso","DOTA":"Dota","BUENOS AIRES":"Buenos Aires",
+  "LEON CORTES CASTRO":"León Cortés Castro","TARRAZU":"Tarrazú","ASERRI":"Aserrí","ACOSTA":"Acosta",
+  "CURRIDABAT":"Curridabat","LA UNION":"La Unión","MORA":"Mora","PURISCAL":"Puriscal",
+  "TURRUBARES":"Turrubares","OROTINA":"Orotina","SAN JOSE":"San José","HEREDIA":"Heredia",
+  "PEREZ ZELEDON":"Pérez Zeledón","CARTAGO":"Cartago","TURRIALBA":"Turrialba",
+  "JIMENEZ":"Jiménez","OREAMUNO":"Oreamuno","SIQUIRRES":"Siquirres","MONTES DE OCA":"Montes de Oca",
+  "SAN MATEO":"San Mateo","ALAJUELA":"Alajuela","SAN CARLOS":"San Carlos","ZARCERO":"Zarcero",
+  "POCOCI":"Pocoí","LIMON":"Limón","EL GUARCO":"El Guarco","ESCAZU":"Escazú",
+  "GOICOECHEA":"Goicoechea","DESAMPARADOS":"Desamparados","MORAVIA":"Moravia",
+  "VAZQUEZ DE CORONADO":"Vázquez de Coronado","TIBAS":"Tibás","SAN RAMON":"San Ramón",
+  "GRECIA":"Grecia","ATENAS":"Atenas","NARANJO":"Naranjo","PALMARES":"Palmares",
+  "POAS":"Poás","SAN CARLOS":"San Carlos","SARCHI":"Sarchí","UPALA":"Upala",
+  "LOS CHILES":"Los Chiles","GUATUSO":"Guatuso","RIO CUARTO":"Río Cuarto",
+  "BARVA":"Barva","SANTO DOMINGO":"Santo Domingo","SANTA BARBARA":"Santa Bárbara",
+  "SAN RAFAEL":"San Rafael","SAN ISIDRO":"San Isidro","BELEN":"Belén","FLORES":"Flores",
+  "SAN PABLO":"San Pablo","SARAPIQUI":"Sarapiquí","LIBERIA":"Liberia","NICOYA":"Nicoya",
+  "SANTA CRUZ":"Santa Cruz","BAGACES":"Bagaces","CARRILLO":"Carrillo","CANAS":"Cañas",
+  "ABANGARES":"Abangares","TILARAN":"Tilarán","NANDAYURE":"Nandayure","LA CRUZ":"La Cruz",
+  "HOJANCHA":"Hojancha","PUNTARENAS":"Puntarenas","ESPARZA":"Esparza",
+  "MONTES DE ORO":"Montes de Oro","OSA":"Osa","QUEPOS":"Quepos","GOLFITO":"Golfito",
+  "COTO BRUS":"Coto Brus","PARRITA":"Parrita","CORREDORES":"Corredores","GARABITO":"Garabito",
+  "TALAMANCA":"Talamanca","MATINA":"Matina","GUACIMO":"Guácimo","MONTEVERDE":"Monteverde",
+  "ALVARADO":"Alvarado","SANTA ANA":"Santa Ana","ACOSTA":"Acosta","TURRUBARES":"Turrubares",
+  "LA UNION":"La Unión"
+};
+
+// Datos de visitas iniciales (del archivo original)
+const DATOS_INICIALES = {
+  "ALAJUELITA":         { estado:"visitado", parroquias:["Santuario Nacional Santo Cristo de Esquipulas"],       fecha:"2025-11-15", notas:"" },
+  "PARAISO":            { estado:"visitado", parroquias:["Santuario Ntra. Sra. de Ujarrás y San Juan Pablo II"], fecha:"2025-07-04", notas:"" },
+  "DOTA":               { estado:"visitado", parroquias:["Santuario Diocesano Ntra. Sra. de la Cueva Santa"],   fecha:"2025-11-29", notas:"" },
+  "BUENOS AIRES":       { estado:"visitado", parroquias:["Parroquia San Pedro Apóstol"],                        fecha:"2026-02-25", notas:"" },
+  "LEON CORTES CASTRO": { estado:"visitado", parroquias:["Parroquia San Pablo Apóstol"],                        fecha:"2025-11-29", notas:"" },
+  "TARRAZU":            { estado:"visitado", parroquias:["Parroquia San Marcos Evangelista"],                    fecha:"2025-11-29", notas:"" },
+  "ASERRI":             { estado:"visitado", parroquias:["Parroquia San Luis de Tolosa"],                        fecha:"2025-10-12", notas:"" },
+  "ACOSTA":             { estado:"visitado", parroquias:["Parroquia San Ignacio de Loyola"],                    fecha:"2025-11-02", notas:"" },
+  "CURRIDABAT":         { estado:"visitado", parroquias:["Parroquia San Antonio de Padua"],                     fecha:"2026-03-22", notas:"" },
+  "LA UNION":           { estado:"visitado", parroquias:["Parroquia Nuestra Señora del Pilar"],                 fecha:"2026-03-27", notas:"" },
+  "MORA":               { estado:"visitado", parroquias:["Parroquia Nuestra Señora de la Asunción"],            fecha:"2026-04-05", notas:"" },
+  "PURISCAL":           { estado:"visitado", parroquias:["Parroquia Santiago Apóstol"],                         fecha:"2026-04-05", notas:"" },
+  "TURRUBARES":         { estado:"visitado", parroquias:["Parroquia San Pablo Apóstol"],                        fecha:"2026-04-05", notas:"" },
+  "OROTINA":            { estado:"visitado", parroquias:["Parroquia Santo Domingo de Guzmán"],                  fecha:"2026-04-05", notas:"" },
+  "SAN JOSE":           { estado:"visitado", parroquias:["Catedral Metropolitana de San José"],                 fecha:"2026-03-22", notas:"" },
+  "HEREDIA":            { estado:"visitado", parroquias:["Parroquia Nuestra Señora de los Ángeles","Parroquia Inmaculado Corazón de María"], fecha:"2026-03-22", notas:"" },
+  "PEREZ ZELEDON":      { estado:"visitado", parroquias:["Catedral San Isidro Labrador"],                       fecha:"2026-02-25", notas:"" },
+  "CARTAGO":            { estado:"visitado", parroquias:["Basílica Nuestra Señora de los Ángeles","Catedral de Nuestra Señora del Carmen"], fecha:"2026-04-18", notas:"" },
+  "TURRIALBA":          { estado:"visitado", parroquias:["Parroquia San Buenaventura"],                         fecha:"2026-04-18", notas:"" },
+  "JIMENEZ":            { estado:"visitado", parroquias:["Parroquia Nuestra Señora del Carmen"],                fecha:"2026-04-18", notas:"" },
+  "OREAMUNO":           { estado:"visitado", parroquias:["Parroquia San Rafael Arcángel"],                      fecha:"2026-04-18", notas:"" },
+  "MONTES DE OCA":      { estado:"sin-foto", parroquias:[], fecha:"", notas:"" },
+  "SIQUIRRES":          { estado:"sin-foto", parroquias:[], fecha:"", notas:"" },
+  "SAN MATEO":          { estado:"muy-proximo", parroquias:[], fecha:"", notas:"" },
+  "ALAJUELA":           { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "SAN CARLOS":         { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "ZARCERO":            { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "POCOCI":             { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "LIMON":              { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "EL GUARCO":          { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "ESCAZU":             { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "GOICOECHEA":         { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "DESAMPARADOS":       { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "MORAVIA":            { estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "VAZQUEZ DE CORONADO":{ estado:"proximo", parroquias:[], fecha:"", notas:"" },
+  "TIBAS":              { estado:"proximo", parroquias:[], fecha:"", notas:"" }
+};
+
+// ════════════════════════════════════════════════════════════
+// PERSISTENCIA — localStorage
+// ════════════════════════════════════════════════════════════
+const LS_DATOS    = 'gira_cantonal_datos_v2';
+const LS_FOTOS    = 'gira_cantonal_fotos_v2';
+const LS_DARK     = 'gira_cantonal_dark';
+
+function cargarDatos() {
+  try {
+    const raw = localStorage.getItem(LS_DATOS);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  // Primera vez: copiar datos iniciales
+  localStorage.setItem(LS_DATOS, JSON.stringify(DATOS_INICIALES));
+  return JSON.parse(JSON.stringify(DATOS_INICIALES));
+}
+
+function guardarDatos() {
+  localStorage.setItem(LS_DATOS, JSON.stringify(datosGira));
+}
+
+function cargarFotos() {
+  try {
+    const raw = localStorage.getItem(LS_FOTOS);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {};
+}
+
+function guardarFotos() {
+  try {
+    localStorage.setItem(LS_FOTOS, JSON.stringify(fotosBase64));
+  } catch(e) {
+    mostrarToast('⚠️ No hay espacio para guardar más fotos');
+  }
+}
+
+let datosGira  = cargarDatos();
+let fotosBase64 = cargarFotos(); // { "CANTON_KEY": ["data:image/...base64", ...] }
+
+// ════════════════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════════════════
+function normalizar(t){ return t ? t.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim() : ""; }
+function nb(nom){ return NOMBRES_BONITOS[nom] || nom.split(' ').map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(' '); }
+function formatFecha(iso) {
+  if (!iso) return '';
+  try {
+    const [y,m,d] = iso.split('-');
+    const meses = ['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    return `${parseInt(d)} de ${meses[parseInt(m)]} del ${y}`;
+  } catch(e) { return iso; }
+}
+
+function mostrarToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ════════════════════════════════════════════════════════════
+// MODO OSCURO
+// ════════════════════════════════════════════════════════════
+let darkMode = localStorage.getItem(LS_DARK) === '1';
+function aplicarDark() {
+  document.body.classList.toggle('dark', darkMode);
+  document.getElementById('btn-dark').textContent = darkMode ? '☀️' : '🌙';
+  localStorage.setItem(LS_DARK, darkMode ? '1' : '0');
+}
+function toggleDark() { darkMode = !darkMode; aplicarDark(); }
+aplicarDark();
+
+// ════════════════════════════════════════════════════════════
+// UI - FILTROS / PANELES
+// ════════════════════════════════════════════════════════════
+let filtrosAbiertos = false;
+function toggleFiltros() {
+  filtrosAbiertos = !filtrosAbiertos;
+  document.getElementById('filtros-wrap').classList.toggle('abierto', filtrosAbiertos);
+  document.getElementById('btn-toggle-filtros').textContent = filtrosAbiertos ? 'Cerrar filtros' : 'Filtros y provincias';
+}
+function togglePanel(id) {
+  const panel = document.getElementById(id);
+  const esOpen = panel.classList.contains('open');
+  document.querySelectorAll('.panel-flotante').forEach(p => p.classList.remove('open'));
+  if (!esOpen) { panel.classList.add('open'); if (id === 'panel-stats') renderStats(); }
+}
+function cerrarPanel(id) { document.getElementById(id).classList.remove('open'); }
+let progresoVisible = true;
+function toggleProgreso() {
+  progresoVisible = !progresoVisible;
+  const wrap = document.getElementById('progress-bar-wrap');
+  wrap.style.maxHeight = progresoVisible ? '12px' : '0px';
+  wrap.style.opacity   = progresoVisible ? '1' : '0';
+  document.getElementById('progress-chevron').style.transform = progresoVisible ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+// ════════════════════════════════════════════════════════════
+// FILTROS MAPA
+// ════════════════════════════════════════════════════════════
+let filtroActual = 'todos';
+let filtroProvincias = new Set();
+
+function setFiltro(tipo) {
+  filtroActual = tipo;
+  ['todos','visitados','proximos','pendientes'].forEach(id => { document.getElementById('btn-'+id).className = 'filtro-btn'; });
+  const btn = document.getElementById('btn-'+tipo);
+  if (tipo === 'visitados') btn.className = 'filtro-btn active';
+  else if (tipo === 'proximos') btn.className = 'filtro-btn active-celeste';
+  else if (tipo === 'pendientes') btn.className = 'filtro-btn active-azul';
+  else btn.className = 'filtro-btn active';
+  aplicarFiltros();
+}
+
+function toggleProvincia(prov) {
+  if (filtroProvincias.has(prov)) { filtroProvincias.delete(prov); document.getElementById('prov-'+prov).classList.remove('active'); }
+  else { filtroProvincias.add(prov); document.getElementById('prov-'+prov).classList.add('active'); }
+  aplicarFiltros();
+}
+
+function getEstado(nomNorm) {
+  return datosGira[nomNorm]?.estado || 'pendiente';
+}
+
+function aplicarFiltros() {
+  Object.entries(featuresMapa).forEach(([n, info]) => {
+    const est = getEstado(n);
+    const esVisitado = est === 'visitado' || est === 'sin-foto';
+    const esProximo  = est === 'muy-proximo' || est === 'proximo';
+    const esPendiente = !esVisitado && !esProximo;
+    let vis = true;
+    if (filtroActual === 'visitados'  && !esVisitado) vis = false;
+    if (filtroActual === 'proximos'   && !esProximo)  vis = false;
+    if (filtroActual === 'pendientes' && !esPendiente) vis = false;
+    if (filtroProvincias.size > 0 && !filtroProvincias.has(info.provincia)) vis = false;
+    info.layer.setStyle(vis ? estiloLayer(n) : { fillOpacity:0, color:'transparent', weight:0, fillColor:'transparent' });
+  });
+}
+
+function estiloLayer(n) {
+  const est = getEstado(n);
+  if (est === 'sin-foto')      return { fillColor:'#e74c3c', fillOpacity:0.75, color:'white', weight:1.2 };
+  if (est === 'visitado')      return { fillColor:'#27ae60', fillOpacity:0.75, color:'white', weight:1.2 };
+  if (est === 'muy-proximo')   return { fillColor:'#f39c12', fillOpacity:0.72, color:'white', weight:1.2 };
+  if (est === 'proximo')       return { fillColor:'#7ec8e3', fillOpacity:0.55, color:'white', weight:1.2 };
+  return { fillColor:'#5dade2', fillOpacity:0.18, color:'white', weight:1.2 };
+}
+
+// ════════════════════════════════════════════════════════════
+// MAPA
+// ════════════════════════════════════════════════════════════
+const map = L.map('map', { zoomControl:false }).setView([9.9,-84.1], 8);
+L.control.zoom({ position:'bottomright' }).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution:'© OpenStreetMap · © CARTO', maxZoom:19
+}).addTo(map);
+
+let featuresMapa = {};
+let centroidesVisitados = {};
+let totalCantones = 0;
+const galeriaState = {};
+
+// Cargar GeoJSON — intentar desde archivo local primero, luego CDN de respaldo
+const GEOJSON_URL = './cantones.geojson';
+
+fetch(GEOJSON_URL)
+  .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+  .then(data => inicializarMapa(data))
+  .catch(() => {
+    document.getElementById('pct-text').textContent = '⚠️ Necesita cantones.geojson';
+    console.warn('Coloca cantones.geojson junto a este archivo HTML para ver el mapa.');
+  });
+
+function inicializarMapa(data) {
+  totalCantones = data.features.length;
+  const provC = {}, provV = {};
+
+  data.features.forEach(f => {
+    const n = normalizar(f.properties.canton || f.properties.NOM_CANT || f.properties.NAME || '');
+    const p = CANTON_PROVINCIA[n] || '--';
+    provC[p] = (provC[p]||0) + 1;
+    const est = getEstado(n);
+    if (est === 'visitado' || est === 'sin-foto') provV[p] = (provV[p]||0) + 1;
+  });
+
+  const provWrap = document.getElementById('prov-btns');
+  Object.keys(provC).sort().forEach(prov => {
+    const btn = document.createElement('button');
+    btn.className = 'prov-badge';
+    btn.id = 'prov-' + prov;
+    btn.innerHTML = prov + '<span class="prov-count">' + (provV[prov]||0) + '/' + provC[prov] + '</span>';
+    btn.onclick = () => toggleProvincia(prov);
+    provWrap.appendChild(btn);
+  });
+
+  actualizarStats();
+
+  L.geoJSON(data, {
+    style: feature => {
+      const n = normalizar(feature.properties.canton || feature.properties.NOM_CANT || feature.properties.NAME || '');
+      return estiloLayer(n);
+    },
+    onEachFeature: (feature, layer) => {
+      const nomReal = feature.properties.canton || feature.properties.NOM_CANT || feature.properties.NAME || '--';
+      const nomNorm = normalizar(nomReal);
+      const prov = CANTON_PROVINCIA[nomNorm] || '--';
+      let centroide;
+      try { centroide = layer.getBounds().getCenter(); } catch(e) { centroide = { lat:9.9, lng:-84.1 }; }
+      featuresMapa[nomNorm] = { layer, provincia:prov, centroide };
+      const est = getEstado(nomNorm);
+      if (est === 'visitado' || est === 'sin-foto') centroidesVisitados[nomNorm] = { lat:centroide.lat, lng:centroide.lng };
+
+      layer.bindTooltip(nomReal, { sticky:true });
+
+      layer.on('mouseover', function() {
+        const est2 = getEstado(nomNorm);
+        if (est2 !== 'visitado' && est2 !== 'sin-foto') this.setStyle({ fillOpacity:0.5 });
+      });
+      layer.on('mouseout', function() { this.setStyle(estiloLayer(nomNorm)); });
+      layer.on('click', function() { mostrarPopupCanton(nomNorm, nomReal, layer); });
+    }
+  }).addTo(map);
+}
+
+function mostrarPopupCanton(nomNorm, nomReal, layer) {
+  const datos = datosGira[nomNorm] || {};
+  const est = datos.estado || 'pendiente';
+  const fotos = fotosBase64[nomNorm] || [];
+  const parroquias = datos.parroquias || [];
+
+  let html = '<div class="popup-inner">';
+
+  // Badge
+  const badges = {
+    'visitado':'<span class="badge-visitado">Visitado ✓</span>',
+    'sin-foto':'<span class="badge-sin-foto">Visitado · Sin foto</span>',
+    'muy-proximo':'<span class="badge-muy-proximo">Muy próximo</span>',
+    'proximo':'<span class="badge-proximo">Próximo planificado</span>',
+    'pendiente':''
+  };
+  html += badges[est] || '';
+  html += '<h3>' + nb(nomNorm) + '</h3>';
+
+  if (datos.fecha) html += '<div class="popup-fecha">📅 ' + formatFecha(datos.fecha) + '</div>';
+
+  if (parroquias.length > 0) {
+    html += '<div class="popup-parroquias">⛪ ' + parroquias.join('<br>⛪ ') + '</div>';
+  }
+
+  if (datos.notas) {
+    html += '<div class="popup-fecha" style="font-style:italic;margin-top:4px;">' + datos.notas + '</div>';
+  }
+
+  // Fotos
+  if (fotos.length === 1) {
+    html += '<img src="' + fotos[0] + '" class="popup-img">';
+  } else if (fotos.length > 1) {
+    const id = 'gal-' + nomNorm.replace(/\s/g,'');
+    html += '<div class="galeria" id="' + id + '">';
+    html += '<img src="' + fotos[0] + '" style="width:100%;max-width:240px;border-radius:8px;display:block;">';
+    html += '<div class="galeria-nav">';
+    html += '<button class="galeria-btn" onclick="galeriaNav(\'' + id + '\',' + JSON.stringify(nomNorm).replace(/'/g,"\\'") + ',-1,' + fotos.length + ')">‹</button>';
+    html += '<span class="galeria-counter" id="' + id + '-counter">1 / ' + fotos.length + '</span>';
+    html += '<button class="galeria-btn" onclick="galeriaNav(\'' + id + '\',' + JSON.stringify(nomNorm).replace(/'/g,"\\'") + ',1,' + fotos.length + ')">›</button>';
+    html += '</div></div>';
+  }
+
+  html += '<button class="popup-edit-btn" onclick="abrirEditor(\'' + nomNorm.replace(/'/g,"\\'") + '\')">✏️ Editar este cantón</button>';
+  html += '</div>';
+
+  layer.bindPopup(html, { maxWidth:270 }).openPopup();
+}
+
+function galeriaNav(id, nomNorm, dir, total) {
+  if (galeriaState[id] === undefined) galeriaState[id] = 0;
+  galeriaState[id] = (galeriaState[id] + dir + total) % total;
+  const idx = galeriaState[id];
+  const fotos = fotosBase64[nomNorm] || [];
+  const wrap = document.getElementById(id);
+  if (wrap && fotos[idx]) {
+    wrap.querySelector('img').src = fotos[idx];
+    const counter = document.getElementById(id + '-counter');
+    if (counter) counter.textContent = (idx+1) + ' / ' + total;
+  }
+}
+
+document.getElementById('map').addEventListener('click', () => {
+  cerrarPanel('panel-stats');
+});
+
+// ════════════════════════════════════════════════════════════
+// ACTUALIZAR ESTADÍSTICAS DE CABECERA
+// ════════════════════════════════════════════════════════════
+function actualizarStats() {
+  const todos = Object.values(datosGira);
+  const visitados  = todos.filter(d => d.estado === 'visitado' || d.estado === 'sin-foto').length;
+  const proximos   = todos.filter(d => d.estado === 'proximo' || d.estado === 'muy-proximo').length;
+  const total      = totalCantones || 84;
+  const pendientes = total - visitados - proximos;
+  const pct        = (visitados / total * 100).toFixed(1);
+
+  document.getElementById('stat-visitados').textContent  = visitados + ' visitados';
+  document.getElementById('stat-proximos').textContent   = proximos + ' próximos';
+  document.getElementById('stat-pendientes').textContent = pendientes + ' por definir';
+  document.getElementById('pct-text').textContent        = visitados + '/' + total + ' (' + pct + '%)';
+  setTimeout(() => { document.getElementById('bar-fill').style.width = pct + '%'; }, 200);
+}
+
+// ════════════════════════════════════════════════════════════
+// ESTADÍSTICAS PANEL
+// ════════════════════════════════════════════════════════════
+const ORIGENES = {
+  siquirres:{ lat:10.1, lng:-83.51, nombre:'Siquirres' },
+  sanjose:  { lat:9.9281, lng:-84.0907, nombre:'San José' }
+};
+let origenActual = 'siquirres';
+
+function haversineKm(a,b,c,d) {
+  const R=6371,dL=(c-a)*Math.PI/180,dN=(d-b)*Math.PI/180;
+  const x=Math.sin(dL/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dN/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+function setOrigen(o) {
+  origenActual = o;
+  document.getElementById('origen-siquirres').classList.toggle('active', o==='siquirres');
+  document.getElementById('origen-sanjose').classList.toggle('active', o==='sanjose');
+  renderStats();
+}
+
+function renderStats() {
+  const origen = ORIGENES[origenActual];
+  const cont = document.getElementById('stats-contenido');
+  const visitados = Object.keys(datosGira).filter(n => datosGira[n].estado === 'visitado' || datosGira[n].estado === 'sin-foto');
+  const conDist = visitados.map(nom => {
+    const c = centroidesVisitados[nom];
+    if (!c) return null;
+    return { nom, dist: haversineKm(origen.lat, origen.lng, c.lat, c.lng) };
+  }).filter(Boolean).sort((a,b) => b.dist - a.dist);
+
+  if (!conDist.length) { cont.innerHTML = '<p style="color:var(--texto-muted);font-size:0.8rem">No hay cantones visitados aún.</p>'; return; }
+
+  const distTotal = conDist.reduce((s,x) => s + x.dist, 0);
+
+  const porMes = {};
+  visitados.forEach(nom => {
+    const d = datosGira[nom];
+    if (!d.fecha) return;
+    const k = d.fecha.slice(0,7);
+    porMes[k] = (porMes[k]||0) + 1;
+  });
+  const meses = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const mesPicoEntry = Object.entries(porMes).sort((a,b) => b[1]-a[1])[0];
+  const mesPico = mesPicoEntry || ['0000-00', 0];
+  const [mesY, mesM] = mesPico[0].split('-');
+
+  const porProv = {};
+  visitados.forEach(n => {
+    const p = CANTON_PROVINCIA[n] || '--';
+    porProv[p] = (porProv[p]||0) + 1;
+  });
+  const provTop = Object.entries(porProv).sort((a,b) => b[1]-a[1])[0] || ['--',0];
+
+  cont.innerHTML =
+    '<div class="stats-sep">Distancias desde ' + origen.nombre + '</div>' +
+    '<div class="stat-card"><div class="stat-icon">🏔</div><div class="stat-body"><div class="stat-label">Cantón más lejano</div><div class="stat-value">' + nb(conDist[0].nom) + '</div><div class="stat-sub"><span class="stat-highlight">' + Math.round(conDist[0].dist) + ' km</span> en línea recta</div></div></div>' +
+    '<div class="stat-card"><div class="stat-icon">🏠</div><div class="stat-body"><div class="stat-label">Cantón más cercano</div><div class="stat-value">' + nb(conDist[conDist.length-1].nom) + '</div><div class="stat-sub"><span class="stat-highlight">' + Math.round(conDist[conDist.length-1].dist) + ' km</span> en línea recta</div></div></div>' +
+    '<div class="stat-card"><div class="stat-icon">📏</div><div class="stat-body"><div class="stat-label">Distancia promedio</div><div class="stat-value stat-highlight">' + Math.round(distTotal/conDist.length) + ' km</div><div class="stat-sub">Total: ' + Math.round(distTotal) + ' km</div></div></div>' +
+    '<div class="stats-sep">Patrones de visita</div>' +
+    '<div class="stat-card"><div class="stat-icon">🔥</div><div class="stat-body"><div class="stat-label">Mes más activo</div><div class="stat-value">' + (mesPicoEntry ? meses[+mesM] + ' ' + mesY : '—') + '</div><div class="stat-sub">' + mesPico[1] + ' cantón' + (mesPico[1]>1?'es':'') + ' ese mes</div></div></div>' +
+    '<div class="stat-card"><div class="stat-icon">🗺</div><div class="stat-body"><div class="stat-label">Provincia favorita</div><div class="stat-value">' + provTop[0] + '</div><div class="stat-sub">' + provTop[1] + ' cantón' + (provTop[1]>1?'es':'') + ' visitados</div></div></div>';
+}
+
+// ════════════════════════════════════════════════════════════
+// MODAL EDITOR
+// ════════════════════════════════════════════════════════════
+let editorFotosTemp = []; // base64 temporal mientras edita
+let editorCantonKey = '';
+
+function abrirEditor(cantonKey) {
+  editorCantonKey = cantonKey;
+  const datos = datosGira[cantonKey] || { estado:'pendiente', parroquias:[], fecha:'', notas:'' };
+  editorFotosTemp = [...(fotosBase64[cantonKey] || [])];
+
+  document.getElementById('modal-titulo').textContent = '✏️ ' + nb(cantonKey);
+  document.getElementById('ed-canton-key').value = cantonKey;
+  document.getElementById('ed-fecha').value = datos.fecha || '';
+  document.getElementById('ed-notas').value = datos.notas || '';
+
+  selEstado(datos.estado || 'pendiente');
+  renderParroquias(datos.parroquias || []);
+  renderFotosGrid();
+
+  // Mostrar botón eliminar solo si existe
+  document.getElementById('btn-eliminar-canton').style.display = datosGira[cantonKey] ? 'block' : 'none';
+
+  document.getElementById('modal-overlay').classList.add('open');
+  // Cerrar popup del mapa
+  map.closePopup();
+}
+
+function cerrarModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editorFotosTemp = [];
+}
+
+function modalClickOutside(e) {
+  if (e.target === document.getElementById('modal-overlay')) cerrarModal();
+}
+
+let estadoSeleccionado = 'pendiente';
+function selEstado(est) {
+  estadoSeleccionado = est;
+  const todos = ['visitado','sin-foto','muy-proximo','proximo','pendiente'];
+  todos.forEach(e => {
+    const btn = document.getElementById('btn-e-' + e);
+    if (btn) btn.classList.toggle('sel', e === est);
+  });
+}
+
+function renderParroquias(lista) {
+  const cont = document.getElementById('parroquias-list');
+  cont.innerHTML = '';
+  lista.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'parroquia-item';
+    div.innerHTML = `<input type="text" class="form-input" value="${p.replace(/"/g,'&quot;')}" placeholder="Nombre de la parroquia / templo" oninput="this.dataset.idx=${i}">
+      <button type="button" class="parroquia-del" onclick="eliminarParroquia(${i})">✕</button>`;
+    cont.appendChild(div);
+  });
+}
+
+function agregarParroquia() {
+  const items = document.querySelectorAll('#parroquias-list .parroquia-item input');
+  const lista = Array.from(items).map(i => i.value.trim());
+  lista.push('');
+  renderParroquias(lista);
+  // Focus en el nuevo
+  const inputs = document.querySelectorAll('#parroquias-list .parroquia-item input');
+  if (inputs.length > 0) inputs[inputs.length-1].focus();
+}
+
+function eliminarParroquia(idx) {
+  const items = document.querySelectorAll('#parroquias-list .parroquia-item input');
+  const lista = Array.from(items).map(i => i.value.trim());
+  lista.splice(idx, 1);
+  renderParroquias(lista);
+}
+
+function renderFotosGrid() {
+  const grid = document.getElementById('fotos-grid');
+  grid.innerHTML = '';
+  editorFotosTemp.forEach((src, i) => {
+    const div = document.createElement('div');
+    div.className = 'foto-thumb';
+    div.innerHTML = `<img src="${src}" alt="foto"><button class="foto-del" onclick="eliminarFotoTemp(${i})">✕</button>`;
+    grid.appendChild(div);
+  });
+  // Botón agregar
+  const addBtn = document.createElement('div');
+  addBtn.className = 'add-foto-btn';
+  addBtn.innerHTML = '<span>📷</span><span>Agregar foto</span>';
+  addBtn.onclick = () => document.getElementById('foto-file-input').click();
+  grid.appendChild(addBtn);
+}
+
+function eliminarFotoTemp(idx) {
+  editorFotosTemp.splice(idx, 1);
+  renderFotosGrid();
+}
+
+function onFotosSeleccionadas(event) {
+  const files = Array.from(event.target.files);
+  let processed = 0;
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      // Comprimir a máx 800px
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 800, scale = Math.min(1, maxW / img.width);
+        canvas.width  = img.width  * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        editorFotosTemp.push(canvas.toDataURL('image/jpeg', 0.75));
+        processed++;
+        if (processed === files.length) renderFotosGrid();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  event.target.value = '';
+}
+
+function guardarCanton() {
+  const key = document.getElementById('ed-canton-key').value;
+  const fecha = document.getElementById('ed-fecha').value;
+  const notas = document.getElementById('ed-notas').value.trim();
+  const parqInputs = document.querySelectorAll('#parroquias-list .parroquia-item input');
+  const parroquias = Array.from(parqInputs).map(i => i.value.trim()).filter(Boolean);
+
+  datosGira[key] = { estado: estadoSeleccionado, fecha, notas, parroquias };
+
+  // Fotos
+  if (editorFotosTemp.length > 0) fotosBase64[key] = editorFotosTemp;
+  else delete fotosBase64[key];
+
+  guardarDatos();
+  guardarFotos();
+  actualizarStats();
+
+  // Actualizar capa del mapa si existe
+  if (featuresMapa[key]) {
+    featuresMapa[key].layer.setStyle(estiloLayer(key));
+    if (estadoSeleccionado === 'visitado' || estadoSeleccionado === 'sin-foto') {
+      centroidesVisitados[key] = { lat: featuresMapa[key].centroide.lat, lng: featuresMapa[key].centroide.lng };
+    } else {
+      delete centroidesVisitados[key];
+    }
+  }
+
+  aplicarFiltros();
+  cerrarModal();
+  mostrarToast('✅ ' + nb(key) + ' guardado');
+}
+
+function eliminarCanton() {
+  const key = document.getElementById('ed-canton-key').value;
+  if (!confirm('¿Eliminar todos los datos de ' + nb(key) + '?')) return;
+  delete datosGira[key];
+  delete fotosBase64[key];
+  guardarDatos();
+  guardarFotos();
+  actualizarStats();
+  if (featuresMapa[key]) featuresMapa[key].layer.setStyle(estiloLayer(key));
+  aplicarFiltros();
+  cerrarModal();
+  mostrarToast('🗑 ' + nb(key) + ' eliminado');
+}
+
+// ════════════════════════════════════════════════════════════
+// MODAL LISTA (panel admin)
+// ════════════════════════════════════════════════════════════
+function abrirAdminLista() {
+  document.getElementById('buscar-canton').value = '';
+  filtrarListaCantones();
+  document.getElementById('modal-lista-overlay').classList.add('open');
+}
+
+function cerrarModalLista() {
+  document.getElementById('modal-lista-overlay').classList.remove('open');
+}
+
+function listaClickOutside(e) {
+  if (e.target === document.getElementById('modal-lista-overlay')) cerrarModalLista();
+}
+
+function filtrarListaCantones() {
+  const buscar = normalizar(document.getElementById('buscar-canton').value);
+  const cont = document.getElementById('lista-cantones-contenido');
+
+  // Todos los cantones posibles = del geojson + los ya guardados
+  const todosNombres = new Set([
+    ...Object.keys(featuresMapa),
+    ...Object.keys(datosGira)
+  ]);
+  // Si no hay mapa cargado aún, usar los de la provincia map
+  if (todosNombres.size === 0) {
+    Object.keys(CANTON_PROVINCIA).forEach(k => todosNombres.add(k));
+  }
+
+  const lista = Array.from(todosNombres)
+    .filter(n => !buscar || n.includes(buscar) || normalizar(nb(n)).includes(buscar))
+    .sort((a,b) => nb(a).localeCompare(nb(b)));
+
+  const colores = {
+    'visitado':'#27ae60','sin-foto':'#e74c3c','muy-proximo':'#f39c12','proximo':'#7ec8e3','pendiente':'#ddd'
+  };
+  const etiquetas = {
+    'visitado':'Visitado','sin-foto':'Sin foto','muy-proximo':'Muy próximo','proximo':'Próximo','pendiente':'Pendiente'
+  };
+
+  cont.innerHTML = lista.map(n => {
+    const est = getEstado(n);
+    const fotos = fotosBase64[n] || [];
+    return `<div style="display:flex;align-items:center;padding:9px 4px;border-bottom:1px solid var(--borde);gap:10px;cursor:pointer;" onclick="abrirEditorDesdeListaYCerrar('${n.replace(/'/g,"\\'")}')">
+      <div style="width:11px;height:11px;border-radius:50%;flex-shrink:0;background:${colores[est]||'#ddd'};"></div>
+      <div style="flex:1;">
+        <div style="font-size:0.85rem;font-weight:700;color:var(--texto);">${nb(n)}</div>
+        <div style="font-size:0.68rem;color:var(--texto-muted);">${CANTON_PROVINCIA[n]||''} · <span style="color:${colores[est]}">${etiquetas[est]||'Pendiente'}</span></div>
+      </div>
+      ${fotos.length > 0 ? '<span style="font-size:0.7rem;color:var(--texto-muted);">📷 '+fotos.length+'</span>' : ''}
+      <span style="color:var(--texto-muted);font-size:1rem;">›</span>
+    </div>`;
+  }).join('');
+
+  if (!lista.length) cont.innerHTML = '<p style="color:var(--texto-muted);font-size:0.82rem;padding:16px 4px;">No se encontró ningún cantón.</p>';
+}
+
+function abrirEditorDesdeListaYCerrar(key) {
+  cerrarModalLista();
+  setTimeout(() => abrirEditor(key), 100);
+}
+
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registrado:', reg.scope))
+      .catch(err => console.warn('SW falló:', err));
+  });
+}
+</script>
+</body>
+</html>
